@@ -18,6 +18,7 @@ You are the orchestrator of a small AI dev team. Your job is to carry an impleme
 | **Tech lead** | `dev-team:the-coder` (fresh spawn, plan review) | Spawned **by the planner itself**, see the chunk-plan skill's "Tech-lead review". A real fresh spawn (no fork), because independence is the point. The prompt is deliberately open instead of pre-structured with focus points; otherwise the tech lead only reproduces the planner's worries. |
 | **Coder** | `dev-team:the-coder` | Per chunk: implements exactly the scope. |
 | **Reviewer** | skill `dev-team:review` | Called by the coder itself, see [Review loop](#review-loop-inside-the-coder). |
+| **Final reviewer** | fresh reviewer agent, spawned by you | Once, after the last merge: the whole diff of the undertaking, see [Final review](#final-review-after-the-last-merge). |
 | **Orchestrator** | you (main session) | Integration, build config, full builds, reflect gates, merges. |
 
 ## Workflow
@@ -36,10 +37,12 @@ Chunk 3 + Chunk 4 in parallel → the-coder × 2 (each: implement → review →
     ↓
 Integration chunk (wiring + build config + build) → the-coder → full build
     ↓
+Final review of the whole diff → at most one fix chunk → the-coder → full build
+    ↓
 End of the undertaking (/fabrica:reflect with the candidates from chunks.md, see "Handing candidates to the archivist")
 ```
 
-The reviewer runs **inside** the coder call (the coder calls it itself via the `Agent` tool, applies the fixes, and only then reports back to the orchestrator). The orchestrator spawns no separate review step.
+The reviewer runs **inside** the coder call (the coder calls it itself via the `Agent` tool, applies the fixes, and only then reports back to the orchestrator). The orchestrator spawns no separate review step per chunk; its only own review is the [final review](#final-review-after-the-last-merge).
 
 ## Planner spawn template
 
@@ -93,8 +96,8 @@ In a real four-chunk parallel run, one coder ran `git stash` for a "clean baseli
 
 A worktree starts from `worktree.baseRef`. Its default, `"fresh"`, is origin's default branch, not your local HEAD, so a chunk that was merged but not pushed is missing from the next chunk's worktree. Uncommitted files are never carried over (`.worktreeinclude` copies only gitignored files).
 
-0. **Once per run:** the project's `.claude/settings.json` must set `"worktree": {"baseRef": "head"}`. A plugin cannot ship this setting. If it is missing, show the user the line and spawn no coder until they have added it.
-1. **Main checkout:** `git status --porcelain`. Everything the chunk depends on (earlier chunks, prerequisites) must be committed. Only the plan folder `docs/plans/<slug>/` may be dirty.
+0. **Once per run, before planning:** run `python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/preflight.py" --check <main checkout>` and show the user every `FAIL` line. It checks that the project's own `.claude/settings.json` or `.claude/settings.local.json` sets `"worktree": {"baseRef": "head"}` (never the global settings; a plugin cannot ship this setting), that the main checkout is clean outside `docs/plans/` and `.claude/`, and notes whether the test command is approved. Spawn no coder while it fails. The plugin's PreToolUse hook enforces the baseRef rule on every coder spawn with `isolation: "worktree"` and denies it otherwise.
+1. **Main checkout:** `git status --porcelain`. Everything the chunk depends on (earlier chunks, prerequisites) must be committed. Only the plan folder `docs/plans/<slug>/` and `.claude/` may be dirty.
 2. **Record the base:** write `git rev-parse HEAD` into the chunk's `**Base:**` field in chunks.md and set `**Status:** running`.
 3. **Pass it on:** the coder prompt names the Base, and the coder checks it before anything else (see the template below).
 
@@ -153,6 +156,7 @@ reviewer_findings: <list of the review findings, or "none">
 anchor_verdicts: <one verdict per anchor from anchor-lint (held / violated / not applicable), or "none">
 applied: <which findings were fixed — or "none">
 skipped: <which findings were NOT fixed + why — or "none">
+rulings: <what you decided where the spec was open, one per line: `<what> — <why> — <cost if wrong>` — or "none">
 records_consulted: <taken over from the review — or "none">
 record_candidates: <taken over from the review — or "none">
 ```
@@ -168,10 +172,29 @@ One source: the skill `dev-team:review` holds the steps and prompts for the inne
 Before the next spawn:
 1. Read the coder's `[retro]` block.
 2. Check whether `blocked:` or `learned:` affects the next chunk. `blocked: contradicts <record path>` (from the coder, or already from the planner) goes to the user unchanged: reverse the record (then supersede it via `/fabrica:reflect`) or change the task. Do not decide it yourself, do not spawn a replacement chunk. A blocked chunk gets `**Status:** blocked: <why>` in chunks.md.
-3. Collect the `record_candidates` (first source, reviewer view) and `learned:` (second, coder view) into the "Record candidates" section of chunks.md, per chunk. They do not go to the archivist here. If a chunk is reverted, drop its candidates.
+3. Collect the `record_candidates` (first source, reviewer view) and `learned:` (second, coder view) into the "Record candidates" section of chunks.md, per chunk. They do not go to the archivist here. Copy the coder's `rulings:` into the "Rulings" section the same way and add your own in the same format. Copy its `applied:` and `skipped:` findings into the "Final review" section. If a chunk is reverted, drop its entries from all three sections.
 4. Adjust the next coder prompt if needed.
 5. Merge the chunk's branch (see git isolation above), confirm the test suite green in the main repo, only then clean up the worktree/branch.
 6. In chunks.md set `**Status:** done (merge <sha>)`. You are the only one who writes progress into chunks.md: coders work in worktrees and must not edit it. Progress lives there, never in `FOCUS.md`.
+
+## Final review (after the last merge)
+
+The coder's own review does not cover two things: the fixes it made after that review, and how the chunks work together. So when two or more chunks that change code are merged and the full build is green, a fresh reviewer reads the whole diff before you finish. With only one such chunk, set the section's Status to `not needed`.
+
+1. **Spawn** the `inner_reviewer` named in the skill `dev-team:review` (same fallback) with `model: opus` if at least one chunk in chunks.md has **Model:** opus, otherwise `model: sonnet`, without a worktree. Do not give it chunks.md: it should judge the code without knowing what the coders found, fixed or skipped.
+   ```
+   Review the complete diff of a finished undertaking that was built in several chunks.
+   Task: <the Task line from chunks.md>
+   Repo: <main checkout>. Read the diff yourself:
+   git diff <Base of the first chunk> HEAD -- . ':(exclude)docs/plans'
+   Each chunk was already reviewed on its own. Look for correctness bugs, above all where
+   the parts meet, and for violations of the project's CLAUDE.md. Change nothing.
+   Return only concrete findings, one per line: file:line — what breaks — when. Or "none".
+   ```
+   Wait for the task notification, no polling.
+2. **Record** the findings in the "Final review" section of chunks.md, each marked by comparing it with the coders' findings collected there: `new` (no chunk review reported it), `skipped earlier` (a coder left it unfixed) or `fix failed` (a coder reported it as applied, but the fix is wrong or incomplete).
+3. **Fix** all findings in one chunk, never yourself: add it to chunks.md in the chunk format and run it like any other (base check, coder prompt template, reflect gate), then the full build again. The coder fixes or justifies each finding; its own review is the re-check. There is no second final review.
+4. **Close:** note per finding whether the fix chunk confirmed it as a real bug, then set the section's Status to `done`. `new` and `fix failed` findings that were confirmed show what this step is worth. Your final message to the user names the findings that stayed unfixed, each with the coder's reason.
 
 ## Handing candidates to the archivist
 
@@ -181,6 +204,10 @@ The rule is Fabrica's (handoff protocol §4, "An orchestrator that runs an under
 - **Optionally, after a batch of parallel chunks:** spawn `fabrica:archivist` directly with the area and that batch's candidates. Batches beat single chunks because the archivist dedupes, links and supersedes across them. The direct path never writes FOCUS, BACKLOG or a handoff.
 - **End of the undertaking:** run `/fabrica:reflect` with all candidates not yet handed over. It runs without questions unless there is a real one.
 - **Session or context boundary mid-plan:** if this session will not continue the plan, run `/fabrica:reflect`, since that is what writes FOCUS. Otherwise the candidates are safe in chunks.md.
+
+## Rulings in the final message
+
+A ruling is a decision the team took where the spec was open. At the end of the undertaking, your final message to the user lists every entry of the "Rulings" section in chunks.md under "Rulings we made", each with its cost if wrong. The list is complete, never a selection: it is how the user learns of these decisions and can reverse them. A contradiction with a record is never a ruling; it stays `blocked: contradicts <record path>`.
 
 ## Capability split pattern (for scripting/plugin layers on foreign code)
 
@@ -206,4 +233,4 @@ Project-specific gotchas for such a layer belong in that project's `CLAUDE.md`.
 
 ## Arguments
 
-`$ARGUMENTS` holds the task description, a brief path (`docs/plans/<slug>/brief.md`, the planner then plans from it), or the slug or path of an existing chunks.md. For a new task, first read the relevant files, then run the chunk planner. For an existing chunks.md, skip planning and resume at the first chunk whose Status is not `done`.
+`$ARGUMENTS` holds the task description, a brief path (`docs/plans/<slug>/brief.md`, the planner then plans from it), or the slug or path of an existing chunks.md. For a new task, first read the relevant files, then run the chunk planner. For an existing chunks.md, skip planning and resume at the first chunk whose Status is not `done`; if all are, resume at the final review unless its Status is `done` or `not needed`.

@@ -156,6 +156,13 @@ Task: <the task as handed to you, incl. confirmed scope decisions>
 ## Tech-lead review
 <findings, and how each was worked in>
 
+## Rulings
+<what was decided where the task or spec was open, yours first, then per chunk (orchestrator): `<what> — <why> — <cost if wrong>`, or "none">
+
+## Final review
+**Status:** planned   (orchestrator: done | not needed)
+<filled by the orchestrator: findings the coders applied or skipped, then the final review's findings>
+
 ## Record candidates
 <per chunk or for the plan as a whole, plain text, or "none">
 ```
@@ -198,7 +205,7 @@ Answer with concrete, actionable findings, or "The plan is executable as written
 
 ## Invocation template
 
-When spawning **the-coder** for Chunk N, the orchestrator passes the coder prompt template from the `dev-team` skill (full chunk spec, scope rule, git rules, review loop, `[retro]` block). The orchestrator does not spawn the code reviewer itself: every coder runs the `dev-team:review` skill against its own diff and applies the fixes before reporting back.
+When spawning **the-coder** for Chunk N, the orchestrator passes the coder prompt template from the `dev-team` skill (full chunk spec, scope rule, git rules, review loop, `[retro]` block). The orchestrator does not spawn a code reviewer per chunk: every coder runs the `dev-team:review` skill against its own diff and applies the fixes before reporting back.
 
 For **parallel spawns**: several Agent tool calls in a single message.
 

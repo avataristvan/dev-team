@@ -10,8 +10,9 @@ skills/dev-team/       orchestrator: team table, spawn rules, git isolation, cod
 skills/chunk-plan/     planner: chunk format, model rubric, tech-lead review
 skills/review/         the coder's review step (inner reviewer + fabrica:anchor-lint)
 agents/the-coder.md    coder and tech lead
-hooks/hooks.json       registers the SubagentStop hook
+hooks/hooks.json       registers the PreToolUse and SubagentStop hooks
 hooks/coder_tests.py   runs the approved .claude/test-command when a coder stops
+hooks/preflight.py     denies coder worktrees without baseRef "head"; --check for the orchestrator
 examples/              a real chunk plan, pseudonymised
 ```
 
@@ -22,7 +23,7 @@ Every part names the others by their plugin names (`dev-team:chunk-plan`, `dev-t
 - **Generic only.** No project, platform or machine specifics in skills, agent or hook. They belong in the CLAUDE.md of the project they are about; the coder reads that.
 - **Fabrica is required.** The librarian, the handoff protocol, `fabrica:anchor-lint` and `/fabrica:reflect` are fixed steps, not optional branches. Keep the "stop if Fabrica is missing" check in every entry point.
 - **One source per rule.** The coder prompt template lives in `skills/dev-team`, the review steps in `skills/review`; other files point to them instead of copying them.
-- **Public repo.** English; paths as `~/…` or placeholders; people as roles; internal material (handoffs, chunk plans of other projects) only pseudonymised.
+- **Public repo.** English; paths as `~/…` or placeholders; people as roles; internal material (handoffs, chunk plans of other projects) only pseudonymised. Before a push that adds records, check file names too (no project or client names).
 
 ## The test hook
 

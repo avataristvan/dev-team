@@ -25,8 +25,10 @@ What helps with human teams helps here too: split the work, have someone else lo
   │                (standard code reviewer + anchor check against recorded decisions), fixes or justifies each finding
   │           └─ Test hook: when the coder stops, the project's test command runs; red sends it back once
   │
-  └─ Reflect  the orchestrator reads each coder's [retro] block before the next spawn:
-              blocked? learned something that changes the next chunk? findings skipped for a good reason?
+  ├─ Reflect  the orchestrator reads each coder's [retro] block before the next spawn:
+  │           blocked? learned something that changes the next chunk? findings skipped for a good reason?
+  │
+  └─ Final review  after the last merge, a fresh reviewer reads the whole diff; one coder fixes the findings
 ```
 
 | Part | Kind | Role |
@@ -36,6 +38,7 @@ What helps with human teams helps here too: split the work, have someone else lo
 | `dev-team:the-coder` | agent | Implements one chunk; also the tech lead for plan reviews |
 | `dev-team:review` | skill | The coder's review step after each chunk |
 | `hooks/coder_tests.py` | SubagentStop hook | Runs `.claude/test-command` when a coder stops |
+| `hooks/preflight.py` | PreToolUse hook + check | Denies coder worktrees without `worktree.baseRef: "head"`; the orchestrator's preflight before planning |
 
 ## Why chunks
 
@@ -47,6 +50,7 @@ The planner runs every exit-criterion grep against the current tree before writi
 
 - **Plan review before any code.** A fresh agent that has not seen the planning reads the plan cold. Its prompt is deliberately open ("where would a coder have to guess?"); a checklist up front would only steer it towards the concerns the planner already had.
 - **Review inside each coder.** The coder reviews its own diff with a standard code reviewer before reporting back, and has to list every finding with `applied` or `skipped` plus a reason. The orchestrator audits that list at the reflect gate.
+- **Final review of the whole diff.** With two or more code chunks, a fresh reviewer checks what no chunk review sees: how the chunks work together, and the fixes made after each review. One coder chunk works in the findings.
 - **Tests by mechanism, not by habit.** The SubagentStop hook runs the project's test command whenever a coder stops and sends it back once if they are red. A duty that matters belongs in something that enforces it.
 - **Anchor check.** Each chunk carries the recorded decisions that bound it as `anchors`; `fabrica:anchor-lint` checks the diff against each one (held / violated / not applicable). A violated anchor is fixed or reported as blocked, never silently skipped.
 - **Hard stop on contradictions.** If the librarian says a chunk would reverse a recorded decision, the coder builds nothing and reports `blocked: contradicts <record path>`; the user decides. Agents that had only been *told* the reason still built and flagged it afterwards.
@@ -73,7 +77,7 @@ Recommended alongside:
 
 - `/dev-team:dev-team <task>` runs the whole loop.
 - `/dev-team:chunk-plan <task>` only plans (Claude also loads it on its own when you ask for a plan or a breakdown into chunks). It writes `docs/plans/<slug>/chunks.md` in the area (the folder with `docs/records/`); `/dev-team:dev-team <slug>` resumes such a plan at its first chunk not yet done.
-- Set `"worktree": {"baseRef": "head"}` in the project's `.claude/settings.json`; the orchestrator spawns no coder without it. A plugin cannot set it for you.
+- Set `"worktree": {"baseRef": "head"}` in the project's `.claude/settings.json` or `.claude/settings.local.json`. Only these project files count, never `~/.claude/settings.json`. A plugin cannot set it for you. The orchestrator runs `hooks/preflight.py --check` before planning, and a PreToolUse hook denies every coder spawn with a worktree while the setting is missing.
 - Declare your test command in `.claude/test-command` (first non-comment line, e.g. `pytest -q` or `./gradlew test`) to enable the test hook.
 - The hook only runs inside trusted roots: by default the session's project; set `DEV_TEAM_TRUSTED_ROOTS` (paths separated by `:`) to widen it, e.g. to a folder with all your projects. A test command in a repo outside those roots never runs.
 - The hook never runs a command just because a file declares it: a coder can write `.claude/test-command` too. The first time a command appears, and whenever it changes, the hook doesn't run it and shows you the approval call instead (`python3 <plugin>/hooks/coder_tests.py --approve <repo> <sha256>`, which stores the approval only if the command still matches the hash you were shown; without the hash it only shows the command); approvals are stored as hashes in `~/.claude/dev-team/approved-test-commands.json`.

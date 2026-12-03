@@ -52,6 +52,8 @@ The chunk spec already carries the decisions the planner relied on (record paths
 
 One question is fixed in every chunk-start call: "Does this chunk contradict a recorded decision or learning? Name the record (its path)." If the librarian names one that the chunk would reverse or break, do not build — not a softened version, not behind a flag, not "and flag it afterwards". Return `blocked: contradicts <record path> — <the recorded reason>` and nothing implemented; the orchestrator takes it to the user. This is the only reason to stop here: a related record, a doubt of your own or "Not documented" is no contradiction, so proceed. (In practice, agents that had read the recorded reason still built the change and flagged it afterwards; hence the hard stop.)
 
+Where the spec leaves something open and no record speaks against it, decide and go on, and report the decision under `rulings:` in your `[retro]`: what you decided, why, and what it costs if it is wrong. Only choices someone else could reasonably have made differently count, not every implementation detail.
+
 ---
 
 ## Chunk-First Delivery
@@ -173,6 +175,7 @@ reviewer_findings: <list of the review findings from dev-team:review, or "none">
 anchor_verdicts: <one verdict per anchor from anchor-lint (held / violated / not applicable), or "none">
 applied: <which findings were fixed, or "none">
 skipped: <which findings were NOT fixed, and why, or "none">
+rulings: <what you decided where the spec was open, one per line: `<what> — <why> — <cost if wrong>`, or "none">
 records_consulted: <record paths the librarian named that carried a decision or finding, or "none">
 record_candidates: <plain text: what should become a record (transferable insight, anti-pattern and how it was resolved, platform invariant), or which record is touched or refuted, or "none">
 ```
