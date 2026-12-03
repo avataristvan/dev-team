@@ -1,0 +1,9 @@
+type: anti-pattern
+topic: general
+perspective: agent
+created: 1789203300.513961
+---
+
+Tried: keeping the-coder as two synced representations -- ~/.claude/commands/the-coder.md (slash command, for the user to invoke /the-coder directly in their own session) and ~/.claude/agents/the-coder.md (agent definition, for Agent(subagent_type="the-coder") spawns). Resynced 2026-09-12 after months of drift (command stale since 2026-05-18, agent evolved through 2026-09-05 with git-safety/worktree-isolation rules, async Spawning-Sub-Agents discipline, cross-file-consistency and platform-specific sections).
+Outdated/wrong because: the user realized (same session, right after the resync) that their actual workflow operates at orchestrator-decision level -- they talk to the main session and ask it to spawn agents directly, rather than invoking a coding persona inline in their own turn. At that level, 'the freedom to call the-coder myself' is already fully satisfied by asking the orchestrator to spawn Agent(subagent_type="the-coder", ...) on demand -- no dedicated slash command is needed, and the command's only unique value (stay in the current session, skip the spawn) was not actually being used.
+Instead: the-coder now exists in exactly ONE place, ~/.claude/agents/the-coder.md. The command file was deleted 2026-09-12. If a future session is tempted to recreate a /the-coder command 'for direct access', check first whether the actual usage pattern is orchestrator-level delegation (in which case a plain Agent() call already covers it) before reintroducing the dual-representation drift risk this entry documents.

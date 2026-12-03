@@ -1,0 +1,11 @@
+type: pattern
+topic: general
+perspective: user
+created: 1788810322.225966
+---
+
+Rule: The chunk plan is reviewed once by an independent Tech-Lead pass (a fresh the-coder agent given the FINISHED plan, not a co-planning session) before any Coder chunk is spawned. The review is mandatory in the `dev-team:chunk-plan` skill ("Tech-lead review") and listed in the team table of `dev-team:dev-team`.
+When: Every dev-team/chunk-plan session, including a single-chunk or small follow-up task -- not gated on how large/novel the task feels, and not skippable based on the orchestrator's own self-assessed confidence in the plan.
+Why: A session in another project (2026-09-07) showed the orchestrator invoking chunk-plan formally for the first task, then silently skipping it for follow-up chunks once it 'felt' confident. Self-assessed confidence is unreliable as a process gate. Co-planning (Tech-Lead drafting chunks together with the Planner) was considered and rejected in favor of post-hoc review, since a fork/same-context agent isn't independent ([[antipattern_fork_as_independent_reviewer]]): independence in TIME (review after the plan is finished), not in AUTHORSHIP.
+VALIDATED the same day: a one-function bugfix plan looked complete and low-risk ('one test needs updating'). The Tech-Lead pass, given the plan cold and told to first ask 'where would a coder have to guess or hit something unanticipated', found FOUR existing tests affected, not one: two needed a recalculated expected value, one gave the same number under old and new formula (a mechanical 'update the assertion' would have shipped a test that silently stopped testing anything), and one test's discriminating setup was defeated by the fix itself and needed a structurally different setup. None of this was visible from the plan text; it required tracing the arithmetic through the test file, the check an author reviewing their own plan reliably skips.
+How to apply: spawn a the-coder agent with the plan, open-ended prompt first ('where would a coder have to guess/fail'), checklist only as a secondary safety net. Apply findings to the plan directly, then continue with the normal spawn order, even for a plan that looks obviously small and correct: that is where the gate is cheapest to skip and most valuable to keep.
