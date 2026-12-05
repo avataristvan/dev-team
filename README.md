@@ -28,7 +28,10 @@ What helps with human teams helps here too: split the work, have someone else lo
   ├─ Reflect  the orchestrator reads each coder's [retro] block before the next spawn:
   │           blocked? learned something that changes the next chunk? findings skipped for a good reason?
   │
-  └─ Final review  after the last merge, a fresh reviewer reads the whole diff; one coder fixes the findings
+  ├─ Final review  after the last merge, a fresh reviewer reads the whole diff; one coder fixes the findings
+  │
+  └─ Close    one /fabrica:reflect, the plan is closed, one docs-only commit; starting a run
+              authorizes the chunk merges and that commit, never a push
 ```
 
 | Part | Kind | Role |

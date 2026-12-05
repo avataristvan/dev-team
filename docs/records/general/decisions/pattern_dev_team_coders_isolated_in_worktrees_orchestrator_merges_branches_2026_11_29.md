@@ -18,3 +18,4 @@ Why: In a real four-chunk parallel run in one shared tree, `stash` and `reset --
 - related: [pattern_harness_isolation_verify_base_first_2026_10_10](../../../../../../docs/records/workflow/decisions/pattern_harness_isolation_verify_base_first_2026_10_10.md)
 - related: [domain_dev_team_coders_always_worktree_base_check_baseref_head_2026_11_05](../../workflow/decisions/domain_dev_team_coders_always_worktree_base_check_baseref_head_2026_11_05.md)
 - related: [learning_isolation_worktree_branches_from_remote_default_not_local_head_2026_11_29](../../../../../../docs/records/workflow/learnings/learning_isolation_worktree_branches_from_remote_default_not_local_head_2026_11_29.md)
+- related: [domain_dev_team_orchestrator_cleans_worktrees_unlock_remove_never_force_2026_12_05](../../workflow/decisions/domain_dev_team_orchestrator_cleans_worktrees_unlock_remove_never_force_2026_12_05.md)

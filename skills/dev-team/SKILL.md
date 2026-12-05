@@ -39,7 +39,7 @@ Integration chunk (wiring + build config + build) → the-coder → full build
     ↓
 Final review of the whole diff → at most one fix chunk → the-coder → full build
     ↓
-End of the undertaking (/fabrica:reflect with the candidates from chunks.md, see "Handing candidates to the archivist")
+Close the run: one /fabrica:reflect, plan closed, one docs-only commit (see "Closing the run")
 ```
 
 The reviewer runs **inside** the coder call (the coder calls it itself via the `Agent` tool, applies the fixes, and only then reports back to the orchestrator). The orchestrator spawns no separate review step per chunk; its only own review is the [final review](#final-review-after-the-last-merge).
@@ -89,7 +89,7 @@ In a real four-chunk parallel run, one coder ran `git stash` for a "clean baseli
    git merge --no-ff <chunk-branch>     # per chunk, sequentially
    ```
    Since chunks touch disjoint files, no conflicts should occur. If one does, do NOT resolve it automatically; show it to the user.
-4. **After the merge:** run the full test suite in the main repo, only then commit. Clean up the worktrees (`git worktree remove <path>`, `git branch -d <chunk-branch>`), only after the merge is confirmed green.
+4. **After the merge:** run the full test suite in the main repo, only then commit. Clean up a chunk's worktree only after its coder's task notification has arrived and the merge is confirmed green: `git worktree unlock <path>`, then `git worktree remove <path>`, then `git branch -d <chunk-branch>`. The unlock is needed because the lock on an `isolation: "worktree"` checkout is held by your own session and outlives the coder. If any of the three is refused, do not force it (`-f`, `-D`); tell the user which worktrees are left.
 5. Reviewers check against the chunk's own worktree path (before the merge) or against the merged state in the main repo (after it), never against someone else's still-open worktree.
 
 ### Base check (before every coder spawn)
@@ -172,7 +172,7 @@ One source: the skill `dev-team:review` holds the steps and prompts for the inne
 Before the next spawn:
 1. Read the coder's `[retro]` block.
 2. Check whether `blocked:` or `learned:` affects the next chunk. `blocked: contradicts <record path>` (from the coder, or already from the planner) goes to the user unchanged: reverse the record (then supersede it via `/fabrica:reflect`) or change the task. Do not decide it yourself, do not spawn a replacement chunk. A blocked chunk gets `**Status:** blocked: <why>` in chunks.md.
-3. Collect the `record_candidates` (first source, reviewer view) and `learned:` (second, coder view) into the "Record candidates" section of chunks.md, per chunk. They do not go to the archivist here. Copy the coder's `rulings:` into the "Rulings" section the same way and add your own in the same format. Copy its `applied:` and `skipped:` findings into the "Final review" section. If a chunk is reverted, drop its entries from all three sections.
+3. Collect the `record_candidates` (first source, reviewer view) and `learned:` (second, coder view) into the "Record candidates" section of chunks.md, per chunk. Write each one now, while the chunk is fresh, in the candidate format of `/fabrica:reflect` (Record candidates), with its reason in the text; evidence is a file or a test, never a commit sha (a squash before the push orphans it). The planner's and tech lead's candidates go into the same section. Nothing goes to the archivist here. Copy the coder's `rulings:` into the "Rulings" section the same way and add your own in the same format. Copy its `applied:` and `skipped:` findings into the "Final review" section. If a chunk is reverted, drop its entries from all three sections.
 4. Adjust the next coder prompt if needed.
 5. Merge the chunk's branch (see git isolation above), confirm the test suite green in the main repo, only then clean up the worktree/branch.
 6. In chunks.md set `**Status:** done (merge <sha>)`. You are the only one who writes progress into chunks.md: coders work in worktrees and must not edit it. Progress lives there, never in `FOCUS.md`.
@@ -196,14 +196,18 @@ The coder's own review does not cover two things: the fixes it made after that r
 3. **Fix** all findings in one chunk, never yourself: add it to chunks.md in the chunk format and run it like any other (base check, coder prompt template, reflect gate), then the full build again. The coder fixes or justifies each finding; its own review is the re-check. There is no second final review.
 4. **Close:** note per finding whether the fix chunk confirmed it as a real bug, then set the section's Status to `done`. `new` and `fix failed` findings that were confirmed show what this step is worth. Your final message to the user names the findings that stayed unfixed, each with the coder's reason.
 
-## Handing candidates to the archivist
+## Closing the run
 
-The rule is Fabrica's (handoff protocol §4, "An orchestrator that runs an undertaking on its own…"). The dev-team's gate points:
+Per chunk you only collect, into chunks.md (reflect gate step 3). The dev-team does not spawn `fabrica:archivist` itself, neither per chunk nor per batch: the final review can still refute a chunk's decision, the archivist dedupes and links better across all chunks, and records written mid-run dirty the main checkout the base check wants clean.
 
-- **After each chunk:** collect only, into chunks.md (reflect gate step 3).
-- **Optionally, after a batch of parallel chunks:** spawn `fabrica:archivist` directly with the area and that batch's candidates. Batches beat single chunks because the archivist dedupes, links and supersedes across them. The direct path never writes FOCUS, BACKLOG or a handoff.
-- **End of the undertaking:** run `/fabrica:reflect` with all candidates not yet handed over. It runs without questions unless there is a real one.
-- **Session or context boundary mid-plan:** if this session will not continue the plan, run `/fabrica:reflect`, since that is what writes FOCUS. Otherwise the candidates are safe in chunks.md.
+After the final review and the full build are done:
+1. **Note what is already dirty:** `git status --porcelain` in every repository that holds the area's records or the plan. Those changes are not yours.
+2. **Reflect once:** run `/fabrica:reflect` with the candidates from chunks.md. It runs without questions unless there is a real one.
+3. **Close the plan:** check that every chunk's decision is a record or was deliberately not written (the archivist's report), and that each record's reason stands without the plan. Evidence that exists only in the plan (say a tech-lead finding no file or test shows) is first saved under `docs/sources/` and cited there. Take the rulings and unfixed findings for your final message, then delete `docs/plans/<slug>/`.
+4. **One docs-only commit** per repository: what this run wrote under `docs/` (records and their index, `FOCUS.md`, `BACKLOG.md`, a handoff, saved sources, the plan's deletion if the plan was tracked). Starting a dev-team run is the user's request for the chunk merges and for this commit, never for a push. Stage the paths by name, never `git add -A` or a whole folder. A file that was already dirty in step 1 stays out. No code, no amend, no `add -f`. If the commit is refused, do not work around it.
+5. **Report:** the commit, or plainly what is left uncommitted and why (`mem review` does not see uncommitted records). Review, squash and push are the user's.
+
+**Session or context boundary mid-plan:** if this session will not continue the plan, do steps 1, 2, 4 and 5 with the candidates of the merged chunks, remove those from chunks.md so they are not handed over twice, and keep the plan. Otherwise the candidates are safe in chunks.md.
 
 ## Rulings in the final message
 

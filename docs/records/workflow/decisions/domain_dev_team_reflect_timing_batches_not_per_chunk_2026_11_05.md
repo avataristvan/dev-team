@@ -2,6 +2,7 @@ type: domain
 topic: workflow
 perspective: user
 created: 1793904422.060748
+valid_until: 1796498542.852933
 cue: I am deciding when a dev-team orchestrator hands record candidates to the archivist or runs /fabrica:reflect.
 ---
 
@@ -14,3 +15,4 @@ Scope: dev-team/skills/dev-team/SKILL.md "Handing candidates to the archivist".
 - related: [learning_large_chunk_plan_held_over_one_weekend_2026_10_12](../../../../../docs/records/workflow/learnings/learning_large_chunk_plan_held_over_one_weekend_2026_10_12.md)
 - related: [domain_dev_team_plan_is_file_in_docs_plans_orchestrator_writes_progress_2026_11_05](domain_dev_team_plan_is_file_in_docs_plans_orchestrator_writes_progress_2026_11_05.md)
 - related: [pattern_reflect_between_chunks](../../../../../fabrica/docs/records/general/decisions/pattern_reflect_between_chunks.md)
+- superseded_by: [domain_dev_team_reflects_once_after_final_review_no_archivist_spawn_2026_12_05](domain_dev_team_reflects_once_after_final_review_no_archivist_spawn_2026_12_05.md)

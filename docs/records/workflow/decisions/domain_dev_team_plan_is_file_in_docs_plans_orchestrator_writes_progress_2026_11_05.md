@@ -13,3 +13,5 @@ Scope: dev-team/skills/chunk-plan/SKILL.md "Output" and dev-team/skills/dev-team
 
 - related: [domain_chunk_plan_carries_all_boundary_anchors_2026_10_12](domain_chunk_plan_carries_all_boundary_anchors_2026_10_12.md)
 - related: [domain_dev_team_reflect_timing_batches_not_per_chunk_2026_11_05](domain_dev_team_reflect_timing_batches_not_per_chunk_2026_11_05.md)
+- related: [domain_dev_team_reflects_once_after_final_review_no_archivist_spawn_2026_12_05](domain_dev_team_reflects_once_after_final_review_no_archivist_spawn_2026_12_05.md)
+- related: [domain_dev_team_run_closes_with_one_docs_only_commit_by_orchestrator_2026_12_05](domain_dev_team_run_closes_with_one_docs_only_commit_by_orchestrator_2026_12_05.md)
