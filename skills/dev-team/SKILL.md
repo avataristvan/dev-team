@@ -118,7 +118,7 @@ The rules above hold; only the mechanics differ:
 Instead of the orchestrator spawning the reviewer after every coder chunk, **the coder calls it itself**, right after implementing and before reporting back:
 
 1. The coder implements the chunk scope.
-2. The coder loads the skill `dev-team:review` and runs it against its own worktree path (librarian first, then the inner reviewer and `fabrica:anchor-lint` in parallel).
+2. The coder loads the skill `dev-team:review` and runs it against its own worktree path (librarian first, then the inner reviewer, the quality reviewer (`dev-team:simplify`) and `fabrica:anchor-lint` in parallel).
 3. The coder applies the findings (or justifies why one is skipped).
 4. Only then does the coder report back to the orchestrator with its `[retro]` block.
 
@@ -177,7 +177,7 @@ Spawn call for every chunk, parallel or not: `Agent(..., subagent_type="dev-team
 
 ## Reviewer prompt template
 
-One source: the skill `dev-team:review` holds the steps and prompts for the inner reviewer and `anchor-lint`. The coder uses it (see the review loop), not the orchestrator.
+One source: the skill `dev-team:review` holds the steps and prompts for the inner reviewer, the quality reviewer and `anchor-lint`; the quality checklist itself is the skill `dev-team:simplify`. The coder uses it (see the review loop), not the orchestrator.
 
 ## Reflect gate (after every chunk)
 
@@ -200,11 +200,13 @@ The coder's own review does not cover two things: the fixes it made after that r
    Repo: <main checkout>. Read the diff yourself:
    git diff <Base of the first chunk> HEAD -- . ':(exclude)docs/plans'
    Each chunk was already reviewed on its own. Look for correctness bugs, above all where
-   the parts meet, and for violations of the project's CLAUDE.md. Change nothing.
+   the parts meet, and for violations of the project's CLAUDE.md. Also look for what only
+   the whole diff shows: logic that two chunks built twice, and conventions that diverge
+   between chunks; prefix those lines `quality:`. Change nothing.
    Return only concrete findings, one per line: file:line — what breaks — when. Or "none".
    ```
    Wait for the task notification, no polling.
-2. **Record** the findings in the "Final review" section of chunks.md, each marked by comparing it with the coders' findings collected there: `new` (no chunk review reported it), `skipped earlier` (a coder left it unfixed) or `fix failed` (a coder reported it as applied, but the fix is wrong or incomplete).
+2. **Record** the findings in the "Final review" section of chunks.md, each marked by comparing it with the coders' findings collected there: `new` (no chunk review reported it), `skipped earlier` (a coder left it unfixed) or `fix failed` (a coder reported it as applied, but the fix is wrong or incomplete). A `quality:` line is marked `quality`: it goes into the fix chunk like the others, but it is no correctness bug and does not count as one.
 3. **Fix** all findings in one chunk, never yourself: add it to chunks.md in the chunk format and run it like any other (base check, coder prompt template, reflect gate), then the full build again. The coder fixes or justifies each finding; its own review is the re-check. There is no second final review.
 4. **Close:** note per finding whether the fix chunk confirmed it as a real bug, then set the section's Status to `done`. `new` and `fix failed` findings that were confirmed show what this step is worth. Your final message to the user names the findings that stayed unfixed, each with the coder's reason.
 

@@ -8,7 +8,9 @@ Working on the dev-team plugin itself. What the plugin does is in `README.md`; t
 .claude-plugin/        plugin.json, marketplace.json, icon.png
 skills/dev-team/       orchestrator: team table, spawn rules, git isolation, coder prompt template, reflect gate
 skills/chunk-plan/     planner: chunk format, model rubric, tech-lead review
-skills/review/         the coder's review step (inner reviewer + fabrica:anchor-lint)
+skills/review/         the coder's review step (inner reviewer + quality reviewer + fabrica:anchor-lint)
+skills/simplify/       quality checklist (reuse, quality, efficiency, architecture, hostile input):
+                       standalone /dev-team:simplify fixes, team mode only reports
 agents/the-coder.md    coder and tech lead: the one source, in Antigravity's frontmatter
 claude-agents/         its Claude Code copy, written by scripts/sync_claude_agents.py, never by hand
 .antigravity-plugin/   plugin.json for Antigravity (no logo, no fields agy does not know)
@@ -20,7 +22,7 @@ hooks/preflight.py     denies coder worktrees without baseRef "head" (Claude Cod
 examples/              a real chunk plan, pseudonymised
 ```
 
-Every part names the others by their plugin names (`dev-team:chunk-plan`, `dev-team:the-coder`, `dev-team:review`). When you rename or move something, grep all of `skills/`, `agents/` and `README.md` for the old name.
+Every part names the others by their plugin names (`dev-team:chunk-plan`, `dev-team:the-coder`, `dev-team:review`). When you rename or move something, grep all of `skills/`, `agents/` and `README.md` for the old name. The coder's rules in `agents/the-coder.md` are the yardstick of `skills/simplify`; change one, check the other.
 
 ## Rules for changes
 

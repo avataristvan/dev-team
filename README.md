@@ -52,8 +52,8 @@ The planner runs every exit-criterion grep against the current tree before writi
 ## How the reviews catch errors
 
 - **Plan review before any code.** A fresh agent that has not seen the planning reads the plan cold. Its prompt is deliberately open ("where would a coder have to guess?"); a checklist up front would only steer it towards the concerns the planner already had.
-- **Review inside each coder.** The coder reviews its own diff with a standard code reviewer before reporting back, and has to list every finding with `applied` or `skipped` plus a reason. The orchestrator audits that list at the reflect gate.
-- **Final review of the whole diff.** With two or more code chunks, a fresh reviewer checks what no chunk review sees: how the chunks work together, and the fixes made after each review. One coder chunk works in the findings.
+- **Review inside each coder.** The coder has its diff reviewed before reporting back, side by side from two angles: a standard code reviewer for correctness, and a quality reviewer (`dev-team:simplify`) for reuse, quality, efficiency, architecture and hostile input. A review finds only what its prompt asks about, so the angles add up rather than overlap. The coder lists every finding with `applied` or `skipped` plus a reason; the orchestrator audits that list at the reflect gate.
+- **Final review of the whole diff.** With two or more code chunks, a fresh reviewer checks what no chunk review sees: how the chunks work together, logic two chunks built twice, and the fixes made after each review. One coder chunk works in the findings. The planner prevents most duplication up front: a helper that parallel chunks need goes into an earlier chunk.
 - **Tests by mechanism, not by habit.** The SubagentStop hook runs the project's test command whenever a coder stops and sends it back once if they are red. A duty that matters belongs in something that enforces it.
 - **Anchor check.** Each chunk carries the recorded decisions that bound it as `anchors`; `fabrica:anchor-lint` checks the diff against each one (held / violated / not applicable). A violated anchor is fixed or reported as blocked, never silently skipped.
 - **Hard stop on contradictions.** If the librarian says a chunk would reverse a recorded decision, the coder builds nothing and reports `blocked: contradicts <record path>`; the user decides. Agents that had only been *told* the reason still built and flagged it afterwards.
@@ -81,6 +81,7 @@ Recommended alongside:
 ## Usage
 
 - `/dev-team:dev-team <task>` runs the whole loop.
+- `/dev-team:simplify [<git range>]` reviews and cleans up the current diff on its own, e.g. before a commit: the same checklist the quality reviewer uses inside the team.
 - `/dev-team:chunk-plan <task>` only plans (Claude also loads it on its own when you ask for a plan or a breakdown into chunks). It writes `docs/plans/<slug>/chunks.md` in the area (the folder with `docs/records/`); `/dev-team:dev-team <slug>` resumes such a plan at its first chunk not yet done.
 - Set `"worktree": {"baseRef": "head"}` in the project's `.claude/settings.json` or `.claude/settings.local.json`. Only these project files count, never `~/.claude/settings.json`. A plugin cannot set it for you. The orchestrator runs `hooks/preflight.py --check` before planning, and a PreToolUse hook denies every coder spawn with a worktree while the setting is missing.
 - Declare your test command in `.claude/test-command` (first non-comment line, e.g. `pytest -q` or `./gradlew test`) to enable the test hook.

@@ -55,7 +55,7 @@ Before decomposing, read the project structure and answer:
 
 1. **Which layer boundary does this task cross?** Domain → Application → Infrastructure → UI. Chunks must end at layer boundaries, not cut through them.
 2. **Is the implementation too large for one file?** If so, plan a **Chunk 0: Architecture prep** first: create the file/directory structure, stub the interfaces, update the build config, verify the build. Later chunks then fill each part independently.
-3. **Can chunks be parallelised by file separation?** If the feature touches 3+ disjoint domains, plan separate files from the start so that 3 coders can run at the same time.
+3. **Can chunks be parallelised by file separation?** If the feature touches 3+ disjoint domains, plan separate files from the start so that 3 coders can run at the same time. If parallel chunks would need the same new helper, type or constant, put it into Chunk 0 (or an earlier chunk) and name it in their specs: two coders who cannot see each other otherwise build it twice.
 4. **Does the project use capability-centric DDD?** If so, every capability is its own class, not a section of a monolithic file. Architecture constraints are set by the planner, not by the coder.
 
 If architecture prep is needed: **Chunk 0 always comes first.** It lays down the skeleton, wires the dependency injection (e.g. passing the shared context object to each capability) and validates the build. No feature code goes into Chunk 0.
