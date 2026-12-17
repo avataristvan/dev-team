@@ -1,7 +1,7 @@
-Goal: a dev-team run closes cleanly together with Fabrica (cleanup, one reflect, plan close, docs-only commit).
+Goal: the dev-team runs in Claude Code and in Antigravity and closes a run cleanly together with Fabrica.
 
-Now: the skill changes for worktree cleanup and "Closing the run" await the user's commit and a Claude Code restart; Fabrica's matching part is handled in a Fabrica session.
+Now: a first real dev-team run in Antigravity on a target project, with a `.claude/test-command` the user approved; and the next real Claude Code run, to check worktree cleanup and "Closing the run".
 
-Next: check both in the next real dev-team run.
+Next: after the Antigravity run, reinstall there with `agy plugin install ./dev-team` from the committed state.
 
 Backlog: BACKLOG.md of the parent area.

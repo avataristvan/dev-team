@@ -14,3 +14,4 @@ Scope: the dev-team plugin. Evidence: skills/dev-team/SKILL.md, "Git isolation f
 - contradicts: [learning_finished_coder_worktrees_stay_locked_remove_only_after_merge_check_2026_11_24](../../../../../docs/records/workflow/learnings/learning_finished_coder_worktrees_stay_locked_remove_only_after_merge_check_2026_11_24.md)
 - contradicts: [learning_worktree_agents_refuse_compound_commands_and_orchestrator_cannot_remove_locked_worktrees_2026_11_28](../../../../../../docs/records/tooling/learnings/learning_worktree_agents_refuse_compound_commands_and_orchestrator_cannot_remove_locked_worktrees_2026_11_28.md)
 - related: [pattern_dev_team_coders_isolated_in_worktrees_orchestrator_merges_branches_2026_11_29](../../general/decisions/pattern_dev_team_coders_isolated_in_worktrees_orchestrator_merges_branches_2026_11_29.md)
+- related: [pattern_dev_team_antigravity_merge_first_then_kill_coder_2026_12_17](pattern_dev_team_antigravity_merge_first_then_kill_coder_2026_12_17.md)

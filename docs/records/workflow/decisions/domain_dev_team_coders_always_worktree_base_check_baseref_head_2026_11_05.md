@@ -17,3 +17,4 @@ Scope: dev-team/skills/dev-team/SKILL.md "Base check". Unverified: the setting n
 - related: [learning_dev_team_base_ref_setting_is_read_from_session_start_dir_2026_11_24](../../../../../docs/records/workflow/learnings/learning_dev_team_base_ref_setting_is_read_from_session_start_dir_2026_11_24.md)
 - related: [pattern_dev_team_coders_isolated_in_worktrees_orchestrator_merges_branches_2026_11_29](../../general/decisions/pattern_dev_team_coders_isolated_in_worktrees_orchestrator_merges_branches_2026_11_29.md)
 - related: [learning_isolation_worktree_branches_from_remote_default_not_local_head_2026_11_29](../../../../../../docs/records/workflow/learnings/learning_isolation_worktree_branches_from_remote_default_not_local_head_2026_11_29.md)
+- related: [domain_dev_team_antigravity_isolation_checks_clean_main_checkout_not_baseref_2026_12_17](domain_dev_team_antigravity_isolation_checks_clean_main_checkout_not_baseref_2026_12_17.md)

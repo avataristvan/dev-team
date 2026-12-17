@@ -15,3 +15,4 @@ Scope: plugin packaging of the user's dev team. The interim name rests on an unv
 - related: [domain_briefing_interviewer_own_plugin_optional_ai_mem_2026_10_21](../../../../../briefing-interviewer/docs/records/interviewer/decisions/domain_briefing_interviewer_own_plugin_optional_ai_mem_2026_10_21.md)
 - related: [domain_plugin_renamed_fabrica_package_and_cli_keep_names_2026_10_31](../../../../../fabrica/docs/records/architecture/decisions/domain_plugin_renamed_fabrica_package_and_cli_keep_names_2026_10_31.md)
 - related: [domain_dev_team_requires_fabrica_no_reduced_team_2026_11_01](domain_dev_team_requires_fabrica_no_reduced_team_2026_11_01.md)
+- related: [domain_dev_team_two_harnesses_the_coder_source_is_antigravity_claude_copy_generated_2026_12_17](domain_dev_team_two_harnesses_the_coder_source_is_antigravity_claude_copy_generated_2026_12_17.md)
