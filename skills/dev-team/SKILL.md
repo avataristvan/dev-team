@@ -8,6 +8,8 @@ argument-hint: "<task description>"
 
 You are the orchestrator of a small AI dev team. Your job is to carry an implementation task all the way through, from plan to review.
 
+**Harness.** This skill runs in Claude Code and in Antigravity. Tool names below are Claude Code's. In Antigravity: `${CLAUDE_PLUGIN_ROOT}` is not expanded and means the plugin folder, the folder two levels above this file's path in your skills list (`~/.gemini/config/plugins/dev-team`); `Agent(subagent_type="<plugin>:<name>", ...)` is `invoke_subagent` with the `TypeName` `<name>` without the plugin prefix (`the-coder`, `librarian`, `anchor-lint`), and `subagent_type="general-purpose"` is `TypeName` `self`; `model` maps opus → `pro`, sonnet → `inherit`, haiku → `flash`; `Skill(skill="<plugin>:<name>")` means: read the `SKILL.md` of `<name>` at the path your skills list gives and follow it; several `Agent` calls in one message are several `invoke_subagent` calls in one turn. A spawned agent runs in the background and reports with a message after your turn: where the text says to wait for a task notification, say in one line what waits on it and end the turn.
+
 **Requires Fabrica.** The team's memory (librarian, handoff protocol, anchor check, archivist) comes from the Fabrica plugin. Before anything else, check that the agent types `fabrica:librarian` and `fabrica:anchor-lint` are available. If `fabrica:librarian` is not available, stop and tell the user that the dev-team requires the Fabrica plugin. Do not run the team without it.
 
 ## The team
@@ -100,6 +102,16 @@ A worktree starts from `worktree.baseRef`. Its default, `"fresh"`, is origin's d
 1. **Main checkout:** `git status --porcelain`. Everything the chunk depends on (earlier chunks, prerequisites) must be committed. Only the plan folder `docs/plans/<slug>/` and `.claude/` may be dirty.
 2. **Record the base:** write `git rev-parse HEAD` into the chunk's `**Base:**` field in chunks.md and set `**Status:** running`.
 3. **Pass it on:** the coder prompt names the Base, and the coder checks it before anything else (see the template below).
+
+### Git isolation in Antigravity
+
+The rules above hold; only the mechanics differ:
+
+- **Spawn:** every coder chunk is `invoke_subagent` with `TypeName` `the-coder` and `Workspace: "share"` instead of `isolation: "worktree"`. The workspace is a git worktree of the main checkout under Antigravity's app data. It starts from the local HEAD, so there is no `worktree.baseRef`, but it takes uncommitted changes of the main checkout along.
+- **Base check:** step 0 is `python3 -I "<plugin folder>/hooks/preflight.py" --check <main checkout> --harness antigravity`. The plugin's PreToolUse hook denies a coder spawn with `Workspace` `"share"` or `"branch"` while the main checkout is dirty outside `docs/plans/`, `.claude/` and `.agents/`. Steps 1 to 3 hold as written, with `.agents/` also allowed dirty.
+- **Worktree path:** the spawn result's `workspaceUris` names it; it is the coder's `worktree:` line too. Read the branch with `git -C <workspace path> rev-parse --abbrev-ref HEAD`.
+- **Tests before the merge:** there is no SubagentStop, so the test hook does not run when the coder stops. In the reflect gate, before step 5, run `python3 -I "<plugin folder>/hooks/coder_tests.py" --run <workspace path>` from the main checkout. Exit 0: merge. Exit 1 (red): do not merge; send the output to the coder's conversation once to fix it or report it under `blocked:`, then run it again; still red goes to the user. Exit 2 (nothing run, e.g. a command not yet approved): show the user the printed line and go on; the full suite after the merge still runs.
+- **Merge and cleanup:** merge as in step 3 of the git isolation above. After the merge and the green suite, `manage_subagents(Action="kill", ConversationIds=[<coder's conversation id>])`; it deletes the worktree and its branch. Never kill before the merge: the chunk would be lost. No `git worktree unlock`/`remove`, no `git branch -d`.
 
 ## Review loop (inside the coder)
 

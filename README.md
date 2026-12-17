@@ -73,6 +73,8 @@ claude plugin marketplace add avataristvan/dev-team
 claude plugin install dev-team@dev-team
 ```
 
+**Antigravity.** The same checkout is also an Antigravity plugin (`.antigravity-plugin/plugin.json`, hooks in the root `hooks.json`): install Fabrica there first, then `agy plugin install ./dev-team` and restart `agy`. Skills and agent carry a **Harness** paragraph that maps the Claude Code tool names. Differences: a coder works in a `Workspace: "share"` worktree, which starts from the local HEAD (no `baseRef` setting), so the preflight checks for a clean main checkout instead (`preflight.py --check <repo> --harness antigravity`, and a PreToolUse hook on `invoke_subagent`); Antigravity has no SubagentStop, so the orchestrator runs the test command itself before each merge (`coder_tests.py --run <workspace>`, same approval gate); after the merge it ends the coder with `manage_subagents` kill, which removes the worktree. `agents/the-coder.md` is in Antigravity's format; `claude-agents/the-coder.md` is its generated Claude Code copy.
+
 Recommended alongside:
 - [`pr-review-toolkit`](https://github.com/anthropics/claude-plugins-official) for its `code-reviewer` agent, the default inner reviewer. Without it, the review step falls back to a general-purpose agent with a review prompt. Change the reviewer in `skills/review/SKILL.md` (the **inner_reviewer** line).
 

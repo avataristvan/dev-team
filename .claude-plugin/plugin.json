@@ -6,5 +6,6 @@
   "homepage": "https://github.com/avataristvan/dev-team",
   "repository": "https://github.com/avataristvan/dev-team",
   "license": "MIT",
+  "agents": ["./claude-agents/the-coder.md"],
   "keywords": ["claude-code", "agents", "multi-agent", "code-review", "domain-driven-design"]
 }

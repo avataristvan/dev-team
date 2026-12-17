@@ -1,0 +1,8 @@
+{
+  "dev-team": {
+    "PreToolUse": [
+      {"matcher": "invoke_subagent",
+       "hooks": [{"type": "command", "command": "python3 -I ./hooks/preflight.py", "timeout": 10}]}
+    ]
+  }
+}

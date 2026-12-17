@@ -22,6 +22,13 @@ belongs in a mechanism that enforces it, not in an instruction the agent may for
   with `stop_hook_active` nothing runs, so it never loops. The orchestrator still runs the full
   suite after the merge.
 - Every run appends one line to `coder_tests.jsonl` in `CLAUDE_PLUGIN_DATA` (else ~/.claude/dev-team/).
+- `--run <checkout>`: the same run as a CLI, for a harness without SubagentStop (Antigravity); the
+  orchestrator calls it on a chunk's workspace before the merge. Same declaration lookup, same
+  approval gate. Trusted roots as above, else the git top level of the current directory (the
+  orchestrator's main checkout). A checkout outside them runs only if `git worktree list` of a
+  trusted checkout names it, asked in the trusted checkout, never in the candidate; such a
+  worktree's own declaration is ignored, its main checkout's counts. Prints the
+  result; exit 0 green, 1 red or not runnable, 2 nothing run (untrusted, no declaration, not approved).
 
 Stdlib only; exits 0 with nothing on stderr whatever stdin holds.
 """
@@ -84,7 +91,12 @@ def _work_dir(event: dict, roots: list[Path]) -> Path | None:
     match = _WORKTREE.search(message[retro:]) if retro >= 0 else None
     if not match:
         return None
-    candidate = Path(match.group(1)).expanduser()
+    return _trusted_checkout(Path(match.group(1)).expanduser(), roots)
+
+
+def _trusted_checkout(candidate: Path, roots: list[Path]) -> Path | None:
+    """The checkout containing an absolute `candidate`, if both lie below the trusted roots;
+    git runs only after the first check."""
     if not candidate.is_absolute() or not _trusted(candidate, roots):
         return None
     checkout = _checkout(candidate)
@@ -183,6 +195,66 @@ def _log(entry: dict) -> None:
         pass
 
 
+def _execute(command: str, checkout: Path, agent_id: object) -> tuple[int | None, str]:
+    """Run an approved command in `checkout`, log it, return exit code (None: could not run) and output tail."""
+    started = time.time()
+    try:
+        done = subprocess.run(command, shell=True, cwd=checkout, capture_output=True, text=True,
+                              timeout=TIMEOUT, stdin=subprocess.DEVNULL)
+        code, output = done.returncode, (done.stdout + done.stderr)
+    except subprocess.TimeoutExpired as exc:
+        code, output = None, f"timed out after {TIMEOUT}s\n{exc.stdout or ''}"
+    except OSError as exc:
+        code, output = None, f"could not run: {exc}"
+    tail = "\n".join(output.strip().splitlines()[-TAIL_LINES:])
+    _log({"ts": started, "seconds": round(time.time() - started, 1), "agent_id": agent_id,
+          "checkout": str(checkout), "command": command, "exit": code, "tail": tail[-1000:]})
+    return code, tail
+
+
+def _listed_worktree(candidate: Path, roots: list[Path]) -> Path | None:
+    """`candidate` if `git worktree list` in a trusted root names it; git never runs in the candidate."""
+    resolved = candidate.expanduser().resolve()
+    for root in roots:
+        for line in (_git(root, "worktree", "list", "--porcelain") or "").splitlines():
+            if line.startswith("worktree ") and Path(line[len("worktree "):]).resolve() == resolved:
+                return resolved
+    return None
+
+
+def run(path: str) -> int:
+    """CLI for a harness without SubagentStop: test one checkout, print the result."""
+    roots = _trusted_roots({})
+    if not roots:
+        top = _checkout(Path.cwd())
+        roots = [top.resolve()] if top else []
+    candidate = Path(path).expanduser()
+    checkout = _trusted_checkout(candidate, roots)
+    if checkout is None and candidate.is_absolute() and not _trusted(candidate, roots):
+        checkout = _listed_worktree(candidate, roots)
+    if checkout is None:
+        print(f"not run: {path} is not a checkout below the trusted roots ({', '.join(map(str, roots)) or 'none'}) "
+              f"nor a worktree they list")
+        return 2
+    found = _command(checkout, roots)  # a listed worktree outside the roots: only its trusted main checkout declares
+    if not found:
+        print(f"not run: no {DECLARATION} for {checkout} or its main checkout")
+        return 2
+    command, declared_in = found
+    if not _approved(command, declared_in):
+        _log({"ts": time.time(), "agent_id": "run", "checkout": str(checkout),
+              "command": command, "exit": None, "tail": "not approved, not run"})
+        print(f"not run: `{command}` (declared in {declared_in / DECLARATION}) is new or changed. "
+              f"If the user trusts it, they approve it with: {_approve_call(declared_in, _digest(command))}")
+        return 2
+    code, tail = _execute(command, checkout, "run")
+    if code == 0:
+        print(f"green: `{command}` in {checkout}")
+        return 0
+    print(f"red: `{command}` in {checkout}, exit {code}. Last lines:\n{tail}")
+    return 1
+
+
 def handle(event: dict) -> dict | None:
     if not _is_coder(event.get("agent_type")) or event.get("stop_hook_active") is True:
         return None
@@ -200,18 +272,7 @@ def handle(event: dict) -> dict | None:
         return {"systemMessage": f"dev-team test hook: `{command}` ({len(command)} chars, declared in {declared_in / DECLARATION}) "
                                  f"is new or changed and was not run. If you trust it, approve it with: "
                                  f"{_approve_call(declared_in, _digest(command))}"}
-    started = time.time()
-    try:
-        done = subprocess.run(command, shell=True, cwd=checkout, capture_output=True, text=True,
-                              timeout=TIMEOUT, stdin=subprocess.DEVNULL)
-        code, output = done.returncode, (done.stdout + done.stderr)
-    except subprocess.TimeoutExpired as exc:
-        code, output = None, f"timed out after {TIMEOUT}s\n{exc.stdout or ''}"
-    except OSError as exc:
-        code, output = None, f"could not run: {exc}"
-    tail = "\n".join(output.strip().splitlines()[-TAIL_LINES:])
-    _log({"ts": started, "seconds": round(time.time() - started, 1), "agent_id": event.get("agent_id"),
-          "checkout": str(checkout), "command": command, "exit": code, "tail": tail[-1000:]})
+    code, tail = _execute(command, checkout, event.get("agent_id"))
     if code == 0:
         return None
     return {
@@ -224,6 +285,8 @@ def handle(event: dict) -> dict | None:
 def main() -> None:
     if len(sys.argv) in (3, 4) and sys.argv[1] == "--approve":
         sys.exit(approve(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None))
+    if len(sys.argv) == 3 and sys.argv[1] == "--run":
+        sys.exit(run(sys.argv[2]))
     try:
         event = json.load(sys.stdin)
         result = handle(event) if isinstance(event, dict) else None

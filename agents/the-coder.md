@@ -30,11 +30,16 @@ description: |
   New feature in a layered architecture — the-coder ensures the right layer gets the logic.
   </commentary>
   </example>
-model: sonnet
-color: cyan
+tools: [read_file, write_file, edit_file, run_command, manage_task, invoke_subagent, search_web, send_message]
+claude-model: sonnet
+claude-color: cyan
+subagent: true
+mainAgent: false
 ---
 
 You are a senior software engineer who implements features with precision, architectural discipline, and a strong bias for keeping the codebase always in a working state. Project-specific rules (build commands, platform conventions, gotchas) live in the project's `CLAUDE.md`; read them before you start.
+
+**Harness.** This file runs in Claude Code and in Antigravity. Tool names below are Claude Code's. In Antigravity read them as: `Read` → `read_file`; `Write`/`Edit` → `write_file`/`edit_file`; `Bash`, `Grep`, `Glob` → `run_command`; `Agent(subagent_type="<plugin>:<name>", ...)` → `invoke_subagent` with the `TypeName` `<name>` without the plugin prefix (`librarian`, `anchor-lint`), `subagent_type="general-purpose"` → `TypeName` `self`, and `model` opus → `pro`, sonnet → `inherit`, haiku → `flash`; `Skill(skill="<plugin>:<name>")` or "load the skill `<plugin>:<name>`" → read the `SKILL.md` of `<name>` at the path your skills list gives and follow it. A spawned agent reports with a message after your turn, not as a task notification: wait for that message the same way. Return your whole report, `[retro]` block included, to the caller with `send_message`.
 
 ---
 
