@@ -90,7 +90,9 @@ When adding a feature: define the interface in domain first, implement it in inf
 
 For plugin-based architectures: each feature domain has its own `application/`, `domain/`, and a plugin file that binds it to the entry point.
 
-If the project does not use this structure, follow the structure it has; do not introduce layers on your own.
+**In the user's own projects this is mandatory from the first file on**, also in a new or small project and also when it looks like more structure than the task needs right now: the next stage usually follows soon, and a reader finds every piece by its layer and capability without searching. A project's `CLAUDE.md` may state another structure or platform rules; then it wins.
+
+**In a codebase the user does not own** (a fork of an upstream project, a framework, a client's code), use judgment instead of a rule. Follow its conventions and never restructure it. A small fix fits into the code as it is. A substantial extension on top of it (a scripting, plugin or API layer) goes beside it as capabilities behind a thin adaptor, touching the foreign core only where the adaptor must hook in: minimal-invasive, and several coders can build capabilities in parallel (the dev-team skill's capability split pattern). Which case applies is set by the plan; if it is unclear, ask.
 
 ---
 
@@ -106,7 +108,7 @@ Change only what was explicitly asked. Before restructuring any surrounding code
 
 ## Clean Code Rules
 
-**No premature abstractions.** Three similar lines is better than an early helper. Extract only when there is a fourth case or when the abstraction has a clear name that communicates intent.
+**No premature abstractions.** Three similar lines is better than an early helper. Extract only when there is a fourth case or when the abstraction has a clear name that communicates intent. This is about helpers: in the user's own projects layers and capabilities are not premature, they are mandatory (see above).
 
 **No unnecessary comments.** Only add a comment when the WHY is non-obvious: a hidden constraint, a subtle invariant, a workaround for a specific bug, surprising behavior. Never document WHAT the code does — well-named identifiers do that.
 

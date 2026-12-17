@@ -56,7 +56,7 @@ Before decomposing, read the project structure and answer:
 1. **Which layer boundary does this task cross?** Domain → Application → Infrastructure → UI. Chunks must end at layer boundaries, not cut through them.
 2. **Is the implementation too large for one file?** If so, plan a **Chunk 0: Architecture prep** first: create the file/directory structure, stub the interfaces, update the build config, verify the build. Later chunks then fill each part independently.
 3. **Can chunks be parallelised by file separation?** If the feature touches 3+ disjoint domains, plan separate files from the start so that 3 coders can run at the same time. If parallel chunks would need the same new helper, type or constant, put it into Chunk 0 (or an earlier chunk) and name it in their specs: two coders who cannot see each other otherwise build it twice.
-4. **Does the project use capability-centric DDD?** If so, every capability is its own class, not a section of a monolithic file. Architecture constraints are set by the planner, not by the coder.
+4. **Own project or foreign code?** Decide it first and state it in the plan's global rules (a fork of an upstream project, a framework or a client's code is foreign; if unclear, ask the user). In the user's own projects plan capability-centric DDD, mandatory and from the first chunk, also for a new or small project (the-coder's DDD section): every capability is its own class, not a section of a monolithic file. On foreign code use judgment: follow its conventions, never restructure it; a small fix fits in as the code is, a substantial extension on top of it gets the capability split pattern from the dev-team skill. A structure stated in the project's `CLAUDE.md` wins. Architecture constraints are set by the planner, not by the coder.
 
 If architecture prep is needed: **Chunk 0 always comes first.** It lays down the skeleton, wires the dependency injection (e.g. passing the shared context object to each capability) and validates the build. No feature code goes into Chunk 0.
 
@@ -64,9 +64,10 @@ If architecture prep is needed: **Chunk 0 always comes first.** It lays down the
 
 1. **Assess the architecture**: does this task need a Chunk 0 (structure/skeleton) before the feature chunks?
 2. **Understand the task**: read all relevant files before planning.
-3. **Decompose into chunks**: each chunk is self-contained, compilable and verifiable; chunks end at layer/capability boundaries.
-4. **Identify dependencies**: which chunks can run in parallel (separate files = safely parallel).
-5. **Define exit criteria**: what concretely has to be true for a chunk to be "done".
+3. **Reuse and preparatory refactoring**: a coder sees only its chunk and the files it opens, so what exists elsewhere gets built twice unless you name it. Search the codebase for code the task would otherwise rebuild (helpers, types, capabilities, patterns already used for the same job) and put it in the chunk's **Reuse:** field with its path. If a chunk becomes clearly simpler when existing code is reshaped first ("make the change easy, then make the easy change"), plan that as its own chunk before it: behaviour-preserving, exit criterion "the existing tests pass unchanged". The coder will not do it on its own: its rules forbid improving code it passes through. Only for what this task needs: a refactoring for features nobody asked for yet is a premature abstraction (the coder's Clean Code Rules).
+4. **Decompose into chunks**: each chunk is self-contained, compilable and verifiable; chunks end at layer/capability boundaries.
+5. **Identify dependencies**: which chunks can run in parallel (separate files = safely parallel).
+6. **Define exit criteria**: what concretely has to be true for a chunk to be "done".
 
 ## Chunk format (for each chunk)
 
@@ -82,6 +83,7 @@ If architecture prep is needed: **Chunk 0 always comes first.** It lays down the
 **Decisions:** <record paths the librarian named that bind this chunk, each with one line of why — or "none">
 **Anchors:** <every record path that draws a boundary — decisions, patterns that apply while working — each with one line of why, gathered from the librarian at planning time; extends Decisions — or "none">
 **Do not touch:** <files, directories or records this chunk must leave alone — or "none">
+**Reuse:** <existing code this chunk must use instead of building its own, each with its path — or "none">
 
 **Implementation steps:**
 1. ...
@@ -201,6 +203,10 @@ Only as a second, secondary pass, also check: does each chunk realistically fit 
 coder session (~200 lines, clear file scope)? Is the claimed parallelizability real
 (genuinely disjoint files, no hidden ordering dependency)? Is every exit criterion
 objectively checkable by someone else, not just "looks good"? Does each chunk's **Model:** choice match the model rubric?
+Own project: does new code land in capabilities and layers? Foreign code: is the plan's touch proportionate (conventions followed, nothing restructured, capability split only for a substantial extension)?
+Does a chunk build something the codebase already has (check its **Reuse:** field against
+the code)? Would a chunk be clearly simpler after a preparatory refactoring the plan
+lacks, or is a planned refactoring speculative, serving no chunk of this task?
 
 Answer with concrete, actionable findings, or "The plan is executable as written".
 ```

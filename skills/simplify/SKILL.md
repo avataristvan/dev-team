@@ -56,7 +56,7 @@ Small diff (roughly under 40 changed lines, or one or two files): go through all
 
 ### 4. Architecture
 
-Only when the project states its structure: in its `CLAUDE.md`, or by using the layering of the coder's DDD section. Then check the change against that structure:
+In the user's own projects the structure is capability-centric DDD as the coder's DDD section describes it, mandatory; in foreign code it is the code's own conventions. A structure the project's `CLAUDE.md` states wins, and so do its platform rules. Check the change against it:
 
 - Dependency direction: no inner layer imports an outer one.
 - Purity of the inner layer: no framework, platform or I/O types where the project forbids them (which ones, the project's `CLAUDE.md` says).
@@ -65,7 +65,8 @@ Only when the project states its structure: in its `CLAUDE.md`, or by using the 
 - One feature's inner layers importing another feature's; shared code belongs where the project keeps it.
 - An interface or an implementation in the wrong layer.
 
-No stated structure: skip this perspective. Do not invent layers.
+- Own project: new functionality written into an existing file or a catch-all module instead of its own capability.
+- Foreign code: a touch out of proportion, i.e. its conventions broken, code restructured, or core files changed beyond what the fix or the adaptor's hook needs.
 
 ### 5. Hostile input
 
